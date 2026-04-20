@@ -1,0 +1,1028 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Asansör Sağlığı İzleme Platformu</title>
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin=""
+  />
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #07111f;
+      --panel: rgba(15, 23, 42, 0.78);
+      --border: rgba(148, 163, 184, 0.16);
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --ok: #22c55e;
+      --danger: #ef4444;
+      --accent: #60a5fa;
+      --accent-2: #22d3ee;
+      --shadow: 0 20px 50px rgba(2, 6, 23, 0.45);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, Arial, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(34, 211, 238, 0.12), transparent 28%),
+        radial-gradient(circle at top right, rgba(96, 165, 250, 0.16), transparent 24%),
+        linear-gradient(180deg, #08101c 0%, #0a1526 42%, #07111f 100%);
+      min-height: 100vh;
+    }
+    h1, h2, h3, p { margin: 0; }
+    .shell {
+      width: min(1480px, calc(100vw - 32px));
+      margin: 16px auto;
+      border: 1px solid var(--border);
+      border-radius: 28px;
+      overflow: hidden;
+      background: rgba(7, 17, 31, 0.58);
+      backdrop-filter: blur(18px);
+      box-shadow: var(--shadow);
+    }
+    header {
+      padding: 28px 30px 22px;
+      border-bottom: 1px solid var(--border);
+      background:
+        linear-gradient(135deg, rgba(96, 165, 250, 0.16), transparent 42%),
+        linear-gradient(180deg, rgba(15, 23, 42, 0.9), rgba(15, 23, 42, 0.72));
+    }
+    .hero {
+      display: flex;
+      justify-content: space-between;
+      align-items: end;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+    .hero-title { max-width: 760px; }
+    .hero-title h1 {
+      font-size: clamp(28px, 4vw, 42px);
+      letter-spacing: -0.03em;
+      font-weight: 800;
+    }
+    .hero-title p {
+      margin-top: 12px;
+      color: var(--muted);
+      font-size: 15px;
+      line-height: 1.6;
+    }
+    .hero-side { display: grid; gap: 10px; min-width: 260px; }
+    .mini-panel {
+      padding: 14px 16px;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      background: rgba(15, 23, 42, 0.55);
+    }
+    .mini-panel strong {
+      display: block;
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .mini-panel span { font-size: 18px; font-weight: 700; }
+    .wrap { padding: 26px; display: grid; gap: 18px; }
+    .stats, .form-grid { display: grid; gap: 14px; }
+    .stats { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
+    .form-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .card {
+      background: linear-gradient(180deg, rgba(15, 23, 42, 0.88), rgba(15, 23, 42, 0.7));
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 18px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.02);
+    }
+    .stat-card { position: relative; overflow: hidden; }
+    .stat-card::after {
+      content: "";
+      position: absolute;
+      inset: auto -20px -20px auto;
+      width: 96px;
+      height: 96px;
+      border-radius: 999px;
+      background: radial-gradient(circle, rgba(96, 165, 250, 0.22), transparent 70%);
+    }
+    .danger-card {
+      border-color: rgba(239, 68, 68, 0.65);
+      box-shadow: 0 0 0 1px rgba(239, 68, 68, 0.22), 0 20px 40px rgba(127, 29, 29, 0.2);
+      background: linear-gradient(180deg, rgba(38, 12, 18, 0.96), rgba(25, 17, 25, 0.82));
+    }
+    .card-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .card-title h2 { font-size: 18px; letter-spacing: -0.02em; }
+    .label {
+      color: var(--muted);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+    .value {
+      font-size: 34px;
+      font-weight: 800;
+      margin-top: 10px;
+      letter-spacing: -0.04em;
+    }
+    .trend { margin-top: 10px; color: var(--muted); font-size: 13px; }
+    .row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      border: 1px solid transparent;
+      letter-spacing: 0.02em;
+    }
+    .online { background: rgba(34, 197, 94, 0.12); color: #86efac; border-color: rgba(34, 197, 94, 0.18); }
+    .offline { background: rgba(245, 158, 11, 0.12); color: #fcd34d; border-color: rgba(245, 158, 11, 0.18); }
+    .critical { background: rgba(239, 68, 68, 0.12); color: #fecaca; border-color: rgba(239, 68, 68, 0.18); }
+    .normal { background: rgba(34, 197, 94, 0.12); color: #bbf7d0; border-color: rgba(34, 197, 94, 0.18); }
+    .sensor-list, .fault-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+    .sensor-pill, .fault-pill {
+      padding: 8px 10px;
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      border-radius: 12px;
+      background: rgba(2, 6, 23, 0.52);
+      font-size: 12px;
+      line-height: 1.2;
+    }
+    .fault-pill { border-color: rgba(239, 68, 68, 0.3); color: #fecaca; background: rgba(127, 29, 29, 0.18); }
+    .muted { color: var(--muted); font-size: 13px; }
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 16px;
+    }
+    .meta-item {
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      background: rgba(2, 6, 23, 0.25);
+    }
+    .meta-item span { display: block; color: var(--muted); font-size: 12px; margin-bottom: 6px; }
+    .meta-item strong { font-size: 15px; }
+    input, select {
+      width: 100%;
+      padding: 13px 14px;
+      border-radius: 14px;
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      background: rgba(2, 6, 23, 0.56);
+      color: var(--text);
+      outline: none;
+    }
+    input:focus, select:focus {
+      border-color: rgba(96, 165, 250, 0.65);
+      box-shadow: 0 0 0 4px rgba(96, 165, 250, 0.12);
+    }
+    button {
+      padding: 13px 16px;
+      border: 0;
+      border-radius: 14px;
+      cursor: pointer;
+      font-weight: 800;
+    }
+    .primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #06263f;
+      box-shadow: 0 14px 28px rgba(34, 211, 238, 0.16);
+    }
+    .danger { background: linear-gradient(135deg, #ef4444, #dc2626); color: #fff; }
+    .table-wrap {
+      overflow: auto;
+      border-radius: 18px;
+      border: 1px solid var(--border);
+      background: rgba(2, 6, 23, 0.25);
+    }
+    .harita-alani {
+      display: grid;
+      grid-template-columns: minmax(0, 1.6fr) minmax(320px, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+    .tesis-haritasi {
+      position: relative;
+      min-height: 640px;
+      overflow: hidden;
+      border-radius: 26px;
+      border: 1px solid var(--border);
+      background: rgba(8, 15, 28, 0.86);
+    }
+    .harita-baslik {
+      position: absolute;
+      top: 18px;
+      left: 18px;
+      z-index: 500;
+      padding: 12px 14px;
+      border-radius: 16px;
+      background: rgba(7, 17, 31, 0.7);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+    }
+    .harita-baslik strong { display: block; font-size: 15px; margin-bottom: 4px; }
+    .harita-baslik span { color: var(--muted); font-size: 12px; }
+    .harita-kontrolleri {
+      position: absolute;
+      right: 18px;
+      top: 18px;
+      z-index: 500;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: end;
+      max-width: min(72%, 440px);
+    }
+    .harita-kucuk-buton {
+      padding: 10px 12px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: rgba(7, 17, 31, 0.78);
+      color: var(--text);
+      backdrop-filter: blur(12px);
+      box-shadow: 0 10px 30px rgba(2, 6, 23, 0.28);
+    }
+    .harita-kucuk-buton.aktif {
+      border-color: rgba(96, 165, 250, 0.45);
+      box-shadow: 0 0 0 1px rgba(96, 165, 250, 0.2), 0 10px 30px rgba(2, 6, 23, 0.28);
+    }
+    .koordinat-etiketi {
+      position: absolute;
+      left: 18px;
+      bottom: 18px;
+      z-index: 500;
+      min-width: 220px;
+      padding: 12px 14px;
+      border-radius: 16px;
+      background: rgba(7, 17, 31, 0.76);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+      box-shadow: 0 10px 30px rgba(2, 6, 23, 0.28);
+    }
+    .koordinat-etiketi strong {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .koordinat-etiketi span {
+      display: block;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    .hedef-artisi {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 28px;
+      height: 28px;
+      transform: translate(-50%, -50%);
+      z-index: 450;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+    .hedef-artisi.gorunur {
+      opacity: 1;
+    }
+    .hedef-artisi::before,
+    .hedef-artisi::after {
+      content: "";
+      position: absolute;
+      background: rgba(255, 255, 255, 0.92);
+      box-shadow: 0 0 10px rgba(96, 165, 250, 0.35);
+      border-radius: 999px;
+    }
+    .hedef-artisi::before {
+      left: 50%;
+      top: 0;
+      width: 2px;
+      height: 100%;
+      transform: translateX(-50%);
+    }
+    .hedef-artisi::after {
+      left: 0;
+      top: 50%;
+      width: 100%;
+      height: 2px;
+      transform: translateY(-50%);
+    }
+    .harita-yan-panel { min-height: 640px; display: grid; gap: 16px; align-content: start; }
+    .liste-karti { max-height: 360px; overflow: auto; }
+    .asansor-liste { display: grid; gap: 10px; }
+    .asansor-liste-ogesi {
+      width: 100%;
+      text-align: left;
+      padding: 14px;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      background: rgba(2, 6, 23, 0.34);
+      color: var(--text);
+    }
+    .asansor-liste-ogesi.secili {
+      border-color: rgba(96, 165, 250, 0.45);
+      background: rgba(15, 23, 42, 0.72);
+      box-shadow: 0 0 0 1px rgba(96, 165, 250, 0.18);
+    }
+    .adres { margin-top: 6px; color: var(--muted); font-size: 12px; line-height: 1.5; }
+    .secim-bos {
+      min-height: 240px;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      color: var(--muted);
+    }
+    #gercek-harita { position: absolute; inset: 0; z-index: 1; }
+    .leaflet-container { background: #0b1729; font: inherit; }
+    .leaflet-popup-content-wrapper, .leaflet-popup-tip {
+      background: #0f172a;
+      color: #e2e8f0;
+    }
+    .ozel-isaretci {
+      width: 18px;
+      height: 18px;
+      border-radius: 999px;
+      border: 3px solid rgba(255, 255, 255, 0.92);
+      box-shadow: 0 0 0 8px rgba(34, 197, 94, 0.12), 0 10px 22px rgba(2, 6, 23, 0.4);
+      background: linear-gradient(135deg, #22c55e, #16a34a);
+    }
+    .ozel-isaretci.ariza {
+      background: linear-gradient(135deg, #ef4444, #dc2626);
+      box-shadow: 0 0 0 10px rgba(239, 68, 68, 0.16), 0 12px 24px rgba(127, 29, 29, 0.42);
+    }
+    .ozel-isaretci.secili {
+      box-shadow: 0 0 0 12px rgba(96, 165, 250, 0.18), 0 16px 30px rgba(2, 6, 23, 0.48);
+    }
+    table { width: 100%; border-collapse: collapse; }
+    th, td {
+      text-align: left;
+      padding: 14px 14px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+      vertical-align: top;
+      font-size: 14px;
+    }
+    th {
+      color: var(--muted);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      background: rgba(15, 23, 42, 0.55);
+      position: sticky;
+      top: 0;
+    }
+    .section-subtitle { margin-top: 6px; color: var(--muted); font-size: 14px; }
+    .glow-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      background: currentColor;
+      box-shadow: 0 0 14px currentColor;
+      display: inline-block;
+    }
+    @media (max-width: 1180px) {
+      .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .harita-alani { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 920px) {
+      .row { flex-direction: column; align-items: start; }
+      .meta-grid { grid-template-columns: 1fr; }
+      .shell { width: min(100vw - 16px, 100%); margin: 8px auto; border-radius: 22px; }
+      .wrap, header { padding-left: 18px; padding-right: 18px; }
+      .form-grid { grid-template-columns: 1fr; }
+      .tesis-haritasi, .harita-yan-panel { min-height: auto; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div class="hero">
+        <div class="hero-title">
+          <h1>Asansör Sağlığı İzleme Platformu</h1>
+          <p>Canlı sensör akışlarını tek ekranda izleyin, arızalı asansörleri anında görün ve yönetim işlemlerini doğrudan çalışan Türkiye adres akışı ile yönetin.</p>
+        </div>
+        <div class="hero-side">
+          <div class="mini-panel">
+            <strong>Son Güncelleme</strong>
+            <span id="last-update">Veri bekleniyor...</span>
+          </div>
+          <div class="mini-panel">
+            <strong>İzleme Durumu</strong>
+            <span id="hero-status">Hazırlanıyor</span>
+          </div>
+        </div>
+      </div>
+    </header>
+    <main class="wrap">
+      <section class="stats">
+        <div class="card stat-card"><div class="label">Sistem Durumu</div><div class="value" id="system-status">-</div><div class="trend">Gerçek zamanlı veri akışı ve genel çalışma durumu</div></div>
+        <div class="card stat-card"><div class="label">Asansör Sayısı</div><div class="value" id="elevator-count">0</div><div class="trend">Aktif olarak izlenen toplam asansör</div></div>
+        <div class="card stat-card"><div class="label">Bekleyen Veri</div><div class="value" id="buffered-events">0</div><div class="trend">Bağlantı kesintisinde geçici tutulan veri</div></div>
+        <div class="card stat-card"><div class="label">Aktif Arıza Sayısı</div><div class="value" id="fault-count">0</div><div class="trend">Kritik veya yüksek öncelikli aktif kayıtlar</div></div>
+      </section>
+
+      <section class="card">
+        <div class="card-title">
+          <div>
+            <h2>Asansör Yönetimi</h2>
+            <p class="section-subtitle">İl seçildiğinde ilçe, ilçe seçildiğinde mahalle otomatik dolar. Harita her zaman çalışır.</p>
+          </div>
+          <span class="badge online"><span class="glow-dot"></span> Yönetim Açık</span>
+        </div>
+        <form id="elevator-form" class="form-grid">
+          <input id="name" placeholder="Asansör adı" required />
+          <input id="building_name" placeholder="Bina / Blok adı" required />
+          <input id="floor_count" type="number" min="1" max="200" placeholder="Kat sayısı" required />
+          <select id="il" required><option value="">İl seçin</option></select>
+          <select id="ilce" required disabled><option value="">İlçe seçin</option></select>
+          <select id="mahalle" required disabled><option value="">Mahalle seçin</option></select>
+          <input id="sokak" placeholder="Sokak / Cadde" required />
+          <input id="bina_no" placeholder="Bina No" required />
+          <button id="adres-bul" class="primary" type="button">Adresten Bul</button>
+          <button id="haritadan-konum-sec" class="primary" type="button">Haritadan Konum Seç</button>
+          <input id="elevator_id" placeholder="İsteğe bağlı ID (örn. ELV-005)" />
+          <button class="primary" type="submit">Asansör Ekle</button>
+        </form>
+        <p id="form-message" class="muted" style="margin-top: 12px;"></p>
+      </section>
+
+      <section>
+        <div class="card-title">
+          <div>
+            <h2>Harita Üzerinde Asansörler</h2>
+            <p class="section-subtitle">Gerçek harita görünümü, yan tarafta tam adresli asansör listesi ile birlikte çalışır.</p>
+          </div>
+        </div>
+        <div class="harita-alani">
+          <div class="tesis-haritasi">
+            <div class="harita-baslik">
+              <strong>Canlı Konum Haritası</strong>
+              <span>Asansör işaretçisine veya sağ listedeki kayda tıklayın</span>
+            </div>
+            <div class="harita-kontrolleri">
+              <button id="kamerayi-serbest-birak" class="harita-kucuk-buton aktif" type="button">Kamera Serbest</button>
+              <button id="tumunu-goster" class="harita-kucuk-buton" type="button">Tümünü Göster</button>
+            </div>
+            <div id="koordinat-etiketi" class="koordinat-etiketi">
+              <strong>Seçilen Konum</strong>
+              <span>Henüz nokta seçilmedi.</span>
+            </div>
+            <div id="hedef-artisi" class="hedef-artisi"></div>
+            <div id="gercek-harita"></div>
+          </div>
+          <div class="harita-yan-panel">
+            <div id="asansor-listesi" class="card liste-karti">
+              <div class="card-title">
+                <div>
+                  <h2>Asansör Listesi</h2>
+                  <p class="section-subtitle">Adres bilgisi ile hızlı seçim yapın</p>
+                </div>
+              </div>
+              <div class="asansor-liste"></div>
+            </div>
+            <div id="secili-asansor" class="card secim-bos">Haritadan veya listeden bir asansör seçin.</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-title">
+          <div>
+            <h2>Son Arıza Kayıtları</h2>
+            <p class="section-subtitle">Son oluşan alarm ve hata kayıtlarının kısa özeti</p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Asansör</th>
+                <th>Hata Kodu</th>
+                <th>Seviye</th>
+                <th>Zaman</th>
+              </tr>
+            </thead>
+            <tbody id="faults-table"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""
+  ></script>
+  <script>
+    const statusEl = document.getElementById("system-status");
+    const heroStatusEl = document.getElementById("hero-status");
+    const elevatorCountEl = document.getElementById("elevator-count");
+    const bufferedEventsEl = document.getElementById("buffered-events");
+    const faultCountEl = document.getElementById("fault-count");
+    const lastUpdateEl = document.getElementById("last-update");
+    const seciliAsansorEl = document.getElementById("secili-asansor");
+    const asansorListesiEl = document.querySelector("#asansor-listesi .asansor-liste");
+    const faultsTableEl = document.getElementById("faults-table");
+    const formMessageEl = document.getElementById("form-message");
+    const elevatorFormEl = document.getElementById("elevator-form");
+    const adresBulEl = document.getElementById("adres-bul");
+    const haritadanKonumSecEl = document.getElementById("haritadan-konum-sec");
+    const kamerayiSerbestBirakEl = document.getElementById("kamerayi-serbest-birak");
+    const tumunuGosterEl = document.getElementById("tumunu-goster");
+    const koordinatEtiketiEl = document.getElementById("koordinat-etiketi");
+    const hedefArtisiEl = document.getElementById("hedef-artisi");
+    const ilEl = document.getElementById("il");
+    const ilceEl = document.getElementById("ilce");
+    const mahalleEl = document.getElementById("mahalle");
+    const sokakEl = document.getElementById("sokak");
+    const binaNoEl = document.getElementById("bina_no");
+
+    let sonVeri = null;
+    let seciliAsansorId = null;
+    let sonAdresSonucu = null;
+    let haritadanSecilenKonum = null;
+    let konumSecimModu = false;
+    let kullaniciHaritayiKontrolEdiyor = false;
+    let programatikHaritaHareketi = false;
+    let sonOtomatikHaritaAnahtari = "";
+    const harita = L.map("gercek-harita", { zoomControl: true, attributionControl: true }).setView([41.0082, 28.9784], 13);
+    const isaretciler = new Map();
+    let secimIsaretcisi = null;
+
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19,
+      attribution: "&copy; OpenStreetMap katkıcıları",
+    }).addTo(harita);
+
+    function haritayiProgramatikTasi(tasiyici) {
+      programatikHaritaHareketi = true;
+      tasiyici();
+      window.setTimeout(() => {
+        programatikHaritaHareketi = false;
+      }, 150);
+    }
+
+    harita.on("movestart zoomstart", () => {
+      if (!programatikHaritaHareketi) {
+        kullaniciHaritayiKontrolEdiyor = true;
+        kameraButonlariniGuncelle();
+      }
+    });
+
+    function formAdresiMetni() {
+      return [
+        binaNoEl.value ? `No:${binaNoEl.value}` : "",
+        sokakEl.value,
+        mahalleEl.value,
+        ilceEl.value,
+        ilEl.value,
+        "Türkiye",
+      ].filter(Boolean).join(", ");
+    }
+
+    function koordinatEtiketiniGuncelle(konum = null) {
+      const spanEl = koordinatEtiketiEl.querySelector("span");
+      if (!konum) {
+        spanEl.textContent = "Henüz nokta seçilmedi.";
+        return;
+      }
+      const adres = konum.tam_adres || "Adres bilgisi yok";
+      spanEl.innerHTML = `${Number(konum.enlem).toFixed(6)}, ${Number(konum.boylam).toFixed(6)}<br>${adres}`;
+    }
+
+    function kameraButonlariniGuncelle() {
+      kamerayiSerbestBirakEl.classList.toggle("aktif", kullaniciHaritayiKontrolEdiyor);
+    }
+
+    function haritaKapsaminiGoster() {
+      if (!sonVeri?.asansorler?.length) return;
+      const koordinatlar = sonVeri.asansorler
+        .filter((item) => Number.isFinite(item.enlem) && Number.isFinite(item.boylam))
+        .map((item) => [item.enlem, item.boylam]);
+      if (!koordinatlar.length) return;
+      if (koordinatlar.length === 1) {
+        haritayiProgramatikTasi(() => harita.setView(koordinatlar[0], 17));
+      } else {
+        haritayiProgramatikTasi(() => harita.fitBounds(koordinatlar, { padding: [40, 40] }));
+      }
+    }
+
+    async function turkiyeVerisiGetir(url) {
+      const response = await fetch(url);
+      const data = await response.json();
+      return data.data || [];
+    }
+
+    function hataMetniniDuzenle(detail, varsayilanMesaj) {
+      if (!detail) return varsayilanMesaj;
+      if (typeof detail === "string") return detail;
+      if (Array.isArray(detail)) {
+        return detail
+          .map((item) => {
+            if (typeof item === "string") return item;
+            const alan = Array.isArray(item.loc) ? item.loc.slice(1).join(" > ") : "alan";
+            return `${alan}: ${item.msg || "gecersiz deger"}`;
+          })
+          .join(" | ");
+      }
+      return varsayilanMesaj;
+    }
+
+    function secenekleriDoldur(selectEl, items, placeholder, valueKey = "name") {
+      selectEl.innerHTML = `<option value="">${placeholder}</option>` + items.map((item) => `<option value="${item[valueKey]}">${item[valueKey]}</option>`).join("");
+      selectEl.disabled = false;
+    }
+
+    async function illeriYukle() {
+      const iller = await turkiyeVerisiGetir("https://api.turkiyeapi.dev/v1/provinces?fields=name&sort=name&limit=100");
+      secenekleriDoldur(ilEl, iller, "İl seçin");
+    }
+
+    async function ilceleriYukle() {
+      ilceEl.innerHTML = '<option value="">İlçe seçin</option>';
+      mahalleEl.innerHTML = '<option value="">Mahalle seçin</option>';
+      ilceEl.disabled = true;
+      mahalleEl.disabled = true;
+      if (!ilEl.value) return;
+      const ilceler = await turkiyeVerisiGetir(`https://api.turkiyeapi.dev/v1/districts?province=${encodeURIComponent(ilEl.value)}&fields=name&sort=name&limit=1000`);
+      secenekleriDoldur(ilceEl, ilceler, "İlçe seçin");
+    }
+
+    async function mahalleleriYukle() {
+      mahalleEl.innerHTML = '<option value="">Mahalle seçin</option>';
+      mahalleEl.disabled = true;
+      if (!ilEl.value || !ilceEl.value) return;
+      const mahalleler = await turkiyeVerisiGetir(`https://api.turkiyeapi.dev/v1/neighborhoods?province=${encodeURIComponent(ilEl.value)}&district=${encodeURIComponent(ilceEl.value)}&fields=name&sort=name&limit=1000`);
+      secenekleriDoldur(mahalleEl, mahalleler, "Mahalle seçin");
+    }
+
+    function sensorPills(sensorler) {
+      const entries = Object.entries(sensorler || {});
+      if (!entries.length) return '<span class="sensor-pill">Henüz veri yok</span>';
+      return entries.map(([, veri]) => `<span class="sensor-pill">${veri.etiket}: ${veri.value} ${veri.unit}</span>`).join("");
+    }
+
+    function activeFaultPills(arizalar, asansorId) {
+      const items = arizalar.filter((ariza) => ariza.asansor_id === asansorId);
+      if (!items.length) return '<span class="sensor-pill">Aktif arıza yok</span>';
+      return items.slice(0, 4).map((ariza) => `<span class="fault-pill">${ariza.hata_kodu}</span>`).join("");
+    }
+
+    function seciliAsansorDetayi(item, tumArizalar) {
+      if (!item) {
+        seciliAsansorEl.className = "card secim-bos";
+        seciliAsansorEl.innerHTML = "Haritadan veya listeden bir asansör seçin.";
+        return;
+      }
+      const ilgiliArizalar = tumArizalar.filter((ariza) => ariza.asansor_id === item.elevator_id);
+      seciliAsansorEl.className = `card ${item.ariza_var_mi ? "danger-card" : ""}`;
+      seciliAsansorEl.innerHTML = `
+        <div class="card-title">
+          <div>
+            <h2>${item.name}</h2>
+            <p class="section-subtitle">${item.elevator_id} | ${item.bina_adi}</p>
+          </div>
+          <span class="badge ${item.ariza_var_mi ? "critical" : "normal"}">${item.durum_etiketi}</span>
+        </div>
+        <div class="meta-grid">
+          <div class="meta-item"><span>Kat Sayısı</span><strong>${item.kat_sayisi}</strong></div>
+          <div class="meta-item"><span>Aktif Arıza</span><strong>${item.ariza_sayisi}</strong></div>
+          <div class="meta-item"><span>Enlem</span><strong>${Number(item.enlem).toFixed(6)}</strong></div>
+          <div class="meta-item"><span>Boylam</span><strong>${Number(item.boylam).toFixed(6)}</strong></div>
+        </div>
+        <p class="adres">${item.tam_adres || `${item.bina_no} ${item.sokak}, ${item.mahalle}, ${item.ilce}, ${item.il}, Türkiye`}</p>
+        <p class="muted" style="margin-top: 14px;">Son veri zamanı: ${item.timestamp ? new Date(item.timestamp).toLocaleString("tr-TR") : "Henüz veri yok"}</p>
+        <div class="sensor-list">${sensorPills(item.sensors)}</div>
+        <div class="fault-list">${activeFaultPills(tumArizalar, item.elevator_id)}</div>
+        <div class="row" style="margin-top: 16px;">
+          <button class="danger" type="button" onclick="deleteElevator('${item.elevator_id}')">Bu Asansörü Sil</button>
+        </div>
+        <div class="table-wrap" style="margin-top: 16px;">
+          <table>
+            <thead>
+              <tr><th>Son Arızalar</th><th>Seviye</th></tr>
+            </thead>
+            <tbody>
+              ${ilgiliArizalar.length ? ilgiliArizalar.slice(0, 5).map((ariza) => `
+                <tr>
+                  <td>${ariza.hata_kodu}</td>
+                  <td><span class="badge ${ariza.seviye === "kritik" ? "critical" : "offline"}">${ariza.seviye}</span></td>
+                </tr>
+              `).join("") : '<tr><td colspan="2">Aktif hata kaydı yok</td></tr>'}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function ikonHTML(item, secili) {
+      return `<div class="ozel-isaretci ${item.ariza_var_mi ? "ariza" : ""} ${secili ? "secili" : ""}"></div>`;
+    }
+
+    function markerIcon(item, secili) {
+      return L.divIcon({
+        className: "",
+        html: ikonHTML(item, secili),
+        iconSize: [18, 18],
+        iconAnchor: [9, 9],
+      });
+    }
+
+    function haritayiCiz(data) {
+      const kalanlar = new Set(isaretciler.keys());
+
+      data.asansorler.forEach((item) => {
+        const koordinat = [item.enlem, item.boylam];
+        const popupIcerik = `<strong>${item.name}</strong><br>${item.tam_adres || item.bina_adi}`;
+        if (isaretciler.has(item.elevator_id)) {
+          const kayit = isaretciler.get(item.elevator_id);
+          kayit.marker.setLatLng(koordinat);
+          kayit.marker.setIcon(markerIcon(item, seciliAsansorId === item.elevator_id));
+          kayit.marker.bindPopup(popupIcerik);
+        } else {
+          const marker = L.marker(koordinat, { icon: markerIcon(item, seciliAsansorId === item.elevator_id) }).addTo(harita);
+          marker.bindPopup(popupIcerik);
+          marker.on("click", () => asansorSec(item.elevator_id));
+          isaretciler.set(item.elevator_id, { marker });
+        }
+        kalanlar.delete(item.elevator_id);
+      });
+
+      kalanlar.forEach((elevatorId) => {
+        const kayit = isaretciler.get(elevatorId);
+        if (kayit) harita.removeLayer(kayit.marker);
+        isaretciler.delete(elevatorId);
+      });
+
+      const koordinatlar = data.asansorler
+        .filter((item) => Number.isFinite(item.enlem) && Number.isFinite(item.boylam))
+        .map((item) => [item.enlem, item.boylam]);
+
+      const yeniHaritaAnahtari = data.asansorler
+        .map((item) => `${item.elevator_id}:${Number(item.enlem).toFixed(6)}:${Number(item.boylam).toFixed(6)}`)
+        .sort()
+        .join("|");
+
+      const haritaVerisiDegisti = yeniHaritaAnahtari !== sonOtomatikHaritaAnahtari;
+      sonOtomatikHaritaAnahtari = yeniHaritaAnahtari;
+
+      if (!kullaniciHaritayiKontrolEdiyor && haritaVerisiDegisti) {
+        if (koordinatlar.length === 1) {
+          haritayiProgramatikTasi(() => harita.setView(koordinatlar[0], 17));
+        } else if (koordinatlar.length > 1) {
+          haritayiProgramatikTasi(() => harita.fitBounds(koordinatlar, { padding: [40, 40] }));
+        }
+      }
+    }
+
+    function asansorSec(asansorId) {
+      seciliAsansorId = asansorId;
+      if (!sonVeri) return;
+      const secilen = sonVeri.asansorler.find((item) => item.elevator_id === asansorId);
+      if (secilen && Number.isFinite(secilen.enlem) && Number.isFinite(secilen.boylam)) {
+        kullaniciHaritayiKontrolEdiyor = true;
+        haritayiProgramatikTasi(() => harita.setView([secilen.enlem, secilen.boylam], Math.max(harita.getZoom(), 17)));
+      }
+      haritayiCiz(sonVeri);
+      seciliAsansorDetayi(secilen, sonVeri.son_arizalar);
+    }
+
+    window.asansorSec = asansorSec;
+
+    async function adrestenKonumBul() {
+      const payload = {
+        name: "gecici",
+        building_name: "gecici",
+        floor_count: 1,
+        il: ilEl.value,
+        ilce: ilceEl.value,
+        mahalle: mahalleEl.value,
+        sokak: sokakEl.value,
+        bina_no: binaNoEl.value,
+      };
+      const response = await fetch("/api/v1/asansorler/adres/coz", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        sonAdresSonucu = null;
+        formMessageEl.textContent = hataMetniniDuzenle(data.detail, "Adres çözümlenemedi.");
+        return false;
+      }
+      sonAdresSonucu = data;
+      haritadanSecilenKonum = {
+        enlem: data.enlem,
+        boylam: data.boylam,
+        tam_adres: data.tam_adres,
+      };
+      koordinatEtiketiniGuncelle(haritadanSecilenKonum);
+      if (secimIsaretcisi) {
+        harita.removeLayer(secimIsaretcisi);
+      }
+      secimIsaretcisi = L.marker([data.enlem, data.boylam]).addTo(harita);
+      secimIsaretcisi.bindPopup(`Seçilen konum<br>${data.tam_adres}`).openPopup();
+      kullaniciHaritayiKontrolEdiyor = true;
+      haritayiProgramatikTasi(() => harita.setView([data.enlem, data.boylam], Math.max(harita.getZoom(), 17)));
+      formMessageEl.textContent = `Adres bulundu: ${data.tam_adres}`;
+      return true;
+    }
+
+    harita.on("click", (event) => {
+      if (!konumSecimModu) return;
+      const enlem = Number(event.latlng.lat.toFixed(6));
+      const boylam = Number(event.latlng.lng.toFixed(6));
+      const tamAdres = formAdresiMetni() || `Haritadan seçilen konum (${enlem}, ${boylam})`;
+      haritadanSecilenKonum = { enlem, boylam, tam_adres: tamAdres };
+      sonAdresSonucu = haritadanSecilenKonum;
+      koordinatEtiketiniGuncelle(haritadanSecilenKonum);
+      if (secimIsaretcisi) {
+        harita.removeLayer(secimIsaretcisi);
+      }
+      secimIsaretcisi = L.marker([enlem, boylam]).addTo(harita);
+      secimIsaretcisi.bindPopup(`Seçilen konum<br>${tamAdres}`).openPopup();
+      kullaniciHaritayiKontrolEdiyor = true;
+      konumSecimModu = false;
+      hedefArtisiEl.classList.remove("gorunur");
+      kameraButonlariniGuncelle();
+      haritadanKonumSecEl.textContent = "Haritadan Konum Seç";
+      formMessageEl.textContent = "Haritadan konum seçildi. Şimdi asansörü ekleyebilirsiniz.";
+    });
+
+    async function loadDashboard() {
+      const response = await fetch("/api/v1/gosterge-paneli/veri");
+      const data = await response.json();
+      sonVeri = data;
+
+      statusEl.textContent = data.sistem_durumu === "cevrimici" ? "Çevrimiçi" : "Çevrimdışı / Bekleme";
+      statusEl.className = `value ${data.sistem_durumu === "cevrimici" ? "online" : "offline"}`;
+      heroStatusEl.textContent = data.sistem_durumu === "cevrimici" ? "Sistem sorunsuz izleme yapıyor" : "Veriler bekleme modunda tutuluyor";
+      elevatorCountEl.textContent = data.asansor_sayisi;
+      bufferedEventsEl.textContent = data.buffer_veri_sayisi;
+      faultCountEl.textContent = data.aktif_ariza_sayisi;
+      lastUpdateEl.textContent = `Son güncelleme: ${new Date().toLocaleString("tr-TR")}`;
+
+      if (!seciliAsansorId && data.asansorler.length) seciliAsansorId = data.asansorler[0].elevator_id;
+      haritayiCiz(data);
+      const secilen = data.asansorler.find((item) => item.elevator_id === seciliAsansorId) || data.asansorler[0];
+      if (secilen) seciliAsansorId = secilen.elevator_id;
+      seciliAsansorDetayi(secilen, data.son_arizalar);
+
+      asansorListesiEl.innerHTML = data.asansorler.map((item) => `
+        <button class="asansor-liste-ogesi ${seciliAsansorId === item.elevator_id ? "secili" : ""}" type="button" onclick="asansorSec('${item.elevator_id}')">
+          <div class="row">
+            <strong>${item.name}</strong>
+            <span class="badge ${item.ariza_var_mi ? "critical" : "normal"}">${item.durum_etiketi}</span>
+          </div>
+          <div class="adres">${item.tam_adres || `${item.bina_no} ${item.sokak}, ${item.mahalle}, ${item.ilce}, ${item.il}, Türkiye`}</div>
+        </button>
+      `).join("") || '<div class="muted">Kayıtlı asansör yok.</div>';
+
+      faultsTableEl.innerHTML = data.son_arizalar.length
+        ? data.son_arizalar.map((ariza) => `
+          <tr>
+            <td>${ariza.asansor_id}</td>
+            <td>${ariza.hata_kodu}</td>
+            <td><span class="badge ${ariza.seviye === "kritik" ? "critical" : "offline"}">${ariza.seviye}</span></td>
+            <td>${new Date(ariza.zaman_damgasi).toLocaleString("tr-TR")}</td>
+          </tr>
+        `).join("")
+        : '<tr><td colspan="4">Henüz arıza kaydı yok</td></tr>';
+    }
+
+    async function deleteElevator(elevatorId) {
+      const approved = window.confirm(`${elevatorId} kimlikli asansör silinsin mi?`);
+      if (!approved) return;
+      const response = await fetch(`/api/v1/asansorler/${elevatorId}`, { method: "DELETE" });
+      if (!response.ok) {
+        formMessageEl.textContent = "Asansör silinemedi.";
+        return;
+      }
+      formMessageEl.textContent = "Asansör silindi.";
+      if (seciliAsansorId === elevatorId) seciliAsansorId = null;
+      await loadDashboard();
+    }
+
+    adresBulEl.addEventListener("click", async () => {
+      await adrestenKonumBul();
+    });
+
+    haritadanKonumSecEl.addEventListener("click", () => {
+      konumSecimModu = !konumSecimModu;
+      hedefArtisiEl.classList.toggle("gorunur", konumSecimModu);
+      haritadanKonumSecEl.textContent = konumSecimModu ? "Haritada Bir Noktaya Tıkla" : "Haritadan Konum Seç";
+      formMessageEl.textContent = konumSecimModu
+        ? "Konumu haritadan seçmek için harita üzerinde istediğiniz noktaya tıklayın."
+        : "Haritadan konum seçimi iptal edildi.";
+    });
+
+    kamerayiSerbestBirakEl.addEventListener("click", () => {
+      kullaniciHaritayiKontrolEdiyor = !kullaniciHaritayiKontrolEdiyor;
+      kameraButonlariniGuncelle();
+      formMessageEl.textContent = kullaniciHaritayiKontrolEdiyor
+        ? "Kamera serbest modda. Yakınlaştırma ve taşıma size bırakıldı."
+        : "Kamera otomatik moda alındı.";
+      if (!kullaniciHaritayiKontrolEdiyor) {
+        haritaKapsaminiGoster();
+      }
+    });
+
+    tumunuGosterEl.addEventListener("click", () => {
+      kullaniciHaritayiKontrolEdiyor = false;
+      kameraButonlariniGuncelle();
+      haritaKapsaminiGoster();
+      formMessageEl.textContent = "Harita tüm asansörleri gösterecek şekilde ayarlandı.";
+    });
+
+    ilEl.addEventListener("change", ilceleriYukle);
+    ilceEl.addEventListener("change", mahalleleriYukle);
+
+    elevatorFormEl.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (!sonAdresSonucu) {
+        const bulundu = await adrestenKonumBul();
+        if (!bulundu && !haritadanSecilenKonum) return;
+      }
+
+      const gecerliKonum = sonAdresSonucu || haritadanSecilenKonum;
+      if (!gecerliKonum) {
+        formMessageEl.textContent = "Önce adresten bul veya haritadan konum seç.";
+        return;
+      }
+
+      const payload = {
+        name: document.getElementById("name").value,
+        building_name: document.getElementById("building_name").value,
+        floor_count: Number(document.getElementById("floor_count").value),
+        il: ilEl.value,
+        ilce: ilceEl.value,
+        mahalle: mahalleEl.value,
+        sokak: sokakEl.value,
+        bina_no: binaNoEl.value,
+        elevator_id: document.getElementById("elevator_id").value || null,
+        tam_adres: gecerliKonum.tam_adres || formAdresiMetni(),
+        enlem: gecerliKonum.enlem ?? null,
+        boylam: gecerliKonum.boylam ?? null,
+      };
+
+      const response = await fetch("/api/v1/asansorler", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      if (!response.ok) {
+        const errorData = await response.json();
+        formMessageEl.textContent = hataMetniniDuzenle(errorData.detail, "Asansör eklenemedi.");
+        return;
+      }
+
+      formMessageEl.textContent = "Asansör başarıyla eklendi.";
+      sonAdresSonucu = null;
+      haritadanSecilenKonum = null;
+      konumSecimModu = false;
+      hedefArtisiEl.classList.remove("gorunur");
+      haritadanKonumSecEl.textContent = "Haritadan Konum Seç";
+      elevatorFormEl.reset();
+      ilceEl.disabled = true;
+      mahalleEl.disabled = true;
+      ilceEl.innerHTML = '<option value="">İlçe seçin</option>';
+      mahalleEl.innerHTML = '<option value="">Mahalle seçin</option>';
+      if (secimIsaretcisi) {
+        harita.removeLayer(secimIsaretcisi);
+        secimIsaretcisi = null;
+      }
+      koordinatEtiketiniGuncelle(null);
+      await loadDashboard();
+    });
+
+    async function baslat() {
+      await illeriYukle();
+      kameraButonlariniGuncelle();
+      koordinatEtiketiniGuncelle(null);
+      await loadDashboard();
+      setInterval(loadDashboard, 2000);
+    }
+
+    baslat();
+  </script>
+</body>
+</html>

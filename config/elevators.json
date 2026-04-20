@@ -1,0 +1,90 @@
+[
+  {
+    "elevator_id": "ELV-001",
+    "name": "ulaş",
+    "building_name": "ali",
+    "floor_count": 7,
+    "il": "Samsun",
+    "ilce": "Canik",
+    "mahalle": "Gaziosmanpaşa",
+    "sokak": "çakabey",
+    "bina_no": "9",
+    "tam_adres": "Gaziosmanpaşa, Canik, Samsun, Karadeniz Bölgesi, 55080, Türkiye",
+    "enlem": 41.2599316,
+    "boylam": 36.3553456,
+    "sensor_types": [
+      "temperature",
+      "vibration",
+      "acceleration",
+      "rpm",
+      "current",
+      "map"
+    ]
+  },
+  {
+    "elevator_id": "ELV-002",
+    "name": "nizip",
+    "building_name": "GÜLEÇ İNŞAAT",
+    "floor_count": 7,
+    "il": "Gaziantep",
+    "ilce": "Nizip",
+    "mahalle": "Mevlana",
+    "sokak": "kanuni sultan süleyman bulvarı",
+    "bina_no": "49",
+    "tam_adres": "Mevlana Mahallesi, Nizip, Gaziantep, Güneydoğu Anadolu Bölgesi, Türkiye",
+    "enlem": 37.0262014,
+    "boylam": 37.810438,
+    "sensor_types": [
+      "temperature",
+      "vibration",
+      "acceleration",
+      "rpm",
+      "current",
+      "map"
+    ]
+  },
+  {
+    "elevator_id": "ELV-003",
+    "name": "MERT",
+    "building_name": "MERVECAN",
+    "floor_count": 31,
+    "il": "Sivas",
+    "ilce": "Gürün",
+    "mahalle": "Karatepe",
+    "sokak": "HÜSNÜ YUSUF GÖKALP CADDESİ",
+    "bina_no": "35",
+    "tam_adres": "Karatepe Mahallesi, Gürün Belediyesi, Gürün, Sivas, İç Anadolu Bölgesi, Türkiye",
+    "enlem": 38.7210687,
+    "boylam": 37.2641444,
+    "sensor_types": [
+      "temperature",
+      "vibration",
+      "acceleration",
+      "rpm",
+      "current",
+      "map"
+    ]
+  },
+  {
+    "elevator_id": "ELV-004",
+    "name": "hüseyin",
+    "building_name": "ulaş",
+    "floor_count": 4,
+    "il": "Adana",
+    "ilce": "Kozan",
+    "mahalle": "Varsaklar",
+    "sokak": "Sırkıntı caddesi",
+    "bina_no": "166",
+    "tam_adres": "Sırkıntı Caddesi, Varsaklar, Kozan, Adana, Akdeniz Bölgesi, 01500, Türkiye",
+    "enlem": 37.443652,
+    "boylam": 35.7823044,
+    "sensor_types": [
+      "temperature",
+      "vibration",
+      "acceleration",
+      "rpm",
+      "current",
+      "map"
+    ]
+  }
+]

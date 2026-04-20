@@ -1,0 +1,11 @@
+thresholds:
+  temperature_c: 85.0
+  vibration_ms2: 4.5
+  acceleration_ms2: 3.2
+  rpm: 2400.0
+  current_a: 28.0
+  map_kpa: 130.0
+  sensor_stale_seconds: 20
+simulation:
+  sample_interval_seconds: 1.0
+  offline_buffer_limit: 1000
